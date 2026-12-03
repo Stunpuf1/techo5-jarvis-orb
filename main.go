@@ -3,7 +3,7 @@
 // Its page shows the rotating web orb beside a clock, with three shortcuts (today's agenda, the grocery
 // list, voice help). The orb follows what JARVIS is actually doing, read from the PC's TECHO5 bridge
 // (GET /jarvis/status): dim blue at idle, lit while listening, ember pulses while thinking, blue pulses
-// while speaking. While JARVIS is busy, a small card over the clock says so.
+// while speaking, green with a sweeping scan line while he looks through the camera. While JARVIS is busy, a small card over the clock says so.
 //
 // Frames are pre-rendered (cmd/render) and put on the device once; animating is a scene.patch of the
 // orb's image name, at 5 frames a second, well under the page's 10.
@@ -39,10 +39,10 @@ const (
 	decodeGrace   = 15 * time.Second // the device decodes 8 images at once, then 2 a second
 )
 
-var states = []string{"idle", "listening", "thinking", "speaking"}
+var states = []string{"idle", "listening", "thinking", "speaking", "looking"}
 
 var statusWords = map[string]string{
-	"idle": "", "listening": "Listening…", "thinking": "Thinking…", "speaking": "Speaking",
+	"idle": "", "listening": "Listening…", "thinking": "Thinking…", "speaking": "Speaking", "looking": "Looking…",
 }
 
 type status struct {

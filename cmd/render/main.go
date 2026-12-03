@@ -7,6 +7,7 @@
 //	listening  the web lit up
 //	thinking   ember pulses running along the branches
 //	speaking   the whole web pulsing blue
+//	looking    green, a scan line sweeping down the web (the camera is taking a picture)
 //
 // Frames are transparent PNGs, Size×Size, so they sit on the device's own background.
 // Run from echo-orb: go run ./cmd/render (writes frames/*.png).
@@ -24,12 +25,12 @@ import (
 )
 
 const (
-	Size   = 240 // 240*240*4 bytes decoded; 32 frames fit TECHO5's 8 MB image budget
+	Size   = 224 // 224*224*4 bytes decoded; 40 frames fit TECHO5's 8 MB image budget
 	Frames = 8
 	Wedges = 8
 )
 
-var States = []string{"idle", "listening", "thinking", "speaking"}
+var States = []string{"idle", "listening", "thinking", "speaking", "looking"}
 
 type point struct{ x, y, z, phase float64 }
 type edge struct {
@@ -182,25 +183,29 @@ var (
 	ember  = [3]float64{1, .54, .32}
 	emberH = [3]float64{1, .65, .43}
 	deep   = [3]float64{.07, .35, .59}
+	seen   = [3]float64{.36, .95, .62}
 )
 
 type look struct {
 	glow, line, node float64 // brightness
 	ember            float64 // 0..1 ember pulses along branches
+	scan             float64 // 0..1 of the way down for the looking sweep; <0 for none
 }
 
 func lookFor(state string, k int) look {
 	t := 2 * math.Pi * float64(k) / Frames
 	switch state {
 	case "listening":
-		return look{glow: 1, line: 1.35, node: 1.3}
+		return look{glow: 1, line: 1.35, node: 1.3, scan: -1}
 	case "thinking":
-		return look{glow: .7, line: .85, node: .9, ember: 1}
+		return look{glow: .7, line: .85, node: .9, ember: 1, scan: -1}
+	case "looking":
+		return look{glow: .45, line: .45, node: .6, scan: float64(k) / Frames}
 	case "speaking":
 		p := .5 + .5*math.Cos(2*t) // two pulses per loop
-		return look{glow: .7 + .7*p, line: .8 + .6*p, node: .85 + .5*p}
+		return look{glow: .7 + .7*p, line: .8 + .6*p, node: .85 + .5*p, scan: -1}
 	}
-	return look{glow: .3, line: .38, node: .45}
+	return look{glow: .3, line: .38, node: .45, scan: -1}
 }
 
 func render(pts []point, edges []edge, state string, k int) *image.NRGBA {
@@ -235,11 +240,19 @@ func render(pts []point, edges []edge, state string, k int) *image.NRGBA {
 				alpha += pulse * .8 * l.ember
 			}
 		}
+		if l.scan >= 0 {
+			col = seen
+			// A bright band sweeping top to bottom over the sphere.
+			band := (a.y+b.y)/2 - (cy - rad + 2*rad*l.scan)
+			alpha += 1.1 * math.Exp(-band*band/(2*7*7))
+		}
 		lines.line(a.x, a.y, b.x, b.y, col, math.Min(alpha, 1))
 	}
 	for i, p := range pr {
 		col := pale
-		if pts[i].phase < .12 || (l.ember > 0 && pts[i].phase < .3) {
+		if l.scan >= 0 {
+			col = seen
+		} else if pts[i].phase < .12 || (l.ember > 0 && pts[i].phase < .3) {
 			col = emberH
 		}
 		lines.dot(p.x, p.y, .9, col, (.3+(p.depth+1)*.3)*l.node)

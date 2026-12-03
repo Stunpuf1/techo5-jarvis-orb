@@ -12,6 +12,7 @@ The orb follows what the assistant is doing, read from a small HTTP "bridge" on 
 | `listening` | the web lights up |
 | `thinking` | ember pulses run along the branches |
 | `speaking` | the web pulses blue |
+| `looking` | the web turns green and a scan line sweeps down it while JARVIS takes a camera still |
 
 While the assistant is busy, a small card over the TECHO5 clock shows the state. The face itself is
 a page under the drawer's **Add-ons** tab; it holds the screen awake only while it is in view.
@@ -34,7 +35,7 @@ bridge address you enter, and stores nothing.
 Set **JARVIS bridge address** (for example `http://192.168.1.50:8766`) on the add-on's card. The
 bridge answers JSON:
 
-- `GET /jarvis/status` → `{"state": "idle|listening|thinking|speaking", "clock": "8:41 PM", "date": "Wednesday, December 2"}`
+- `GET /jarvis/status` → `{"state": "idle|listening|thinking|speaking|looking", "clock": "8:41 PM", "date": "Wednesday, December 2"}`
   (`clock` and `date` are optional; the device's clock is used without them). Polled twice a second.
 - `GET /jarvis/panel/agenda`, `/jarvis/panel/groceries`, `/jarvis/panel/help` → `{"text": "…"}`, shown when a shortcut is tapped.
 
