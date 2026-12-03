@@ -1,0 +1,16 @@
+{
+  "id": "jarvis-orb",
+  "version": "0.1.0",
+  "command": ["jarvis-orb"],
+  "ports": [],
+  "root": false,
+  "memory_mb": 24,
+  "api": 1,
+  "capabilities": ["screen", "settings", "keepawake"],
+  "settings": {
+    "fields": [
+      {"key": "bridge", "label": "JARVIS bridge address", "type": "string", "max": 200}
+    ],
+    "test": true
+  }
+}

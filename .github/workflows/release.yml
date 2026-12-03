@@ -1,0 +1,56 @@
+# On a version tag (v0.1.0): build the arm and arm64 binaries, check addon.json's version is the tag's,
+# write SHA256SUMS, attest build provenance, and publish the release with the binaries, addon.json and
+# SHA256SUMS as assets, as TECHO5's add-on catalog asks.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check addon.json matches the tag
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          got="$(jq -r .version addon.json)"
+          test "$got" = "$want" || { echo "addon.json says $got, tag says $want"; exit 1; }
+
+      - name: Check addon.json as a device would
+        run: |
+          git clone --depth 1 https://github.com/HuskerMinion/techo5.git "$RUNNER_TEMP/techo5"
+          (cd "$RUNNER_TEMP/techo5/echod" && go run ./cmd/mkcatalog -manifest "$GITHUB_WORKSPACE/addon.json")
+
+      - name: Test
+        run: go vet ./... && go test ./...
+
+      - name: Build
+        run: |
+          mkdir dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o dist/jarvis-orb-arm .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/jarvis-orb-arm64 .
+          cp addon.json dist/
+          (cd dist && sha256sum jarvis-orb-arm jarvis-orb-arm64 addon.json > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/jarvis-orb-arm, dist/jarvis-orb-arm64, dist/addon.json"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "Built by CI from ${GITHUB_SHA}. See SHA256SUMS."
